@@ -1,0 +1,23 @@
+{
+  "name": "precrime-threat-api",
+  "version": "1.0.0",
+  "description": "Threat Intelligence API Backend for Precrime System",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "dev": "node --watch src/index.js"
+  },
+  "keywords": ["threat-intelligence", "api", "security"],
+  "author": "",
+  "license": "ISC",
+  "dependencies": {
+    "express": "^4.18.2",
+    "cors": "^2.8.5",
+    "helmet": "^7.1.0",
+    "morgan": "^1.10.0",
+    "dotenv": "^16.3.1",
+    "node-cron": "^3.0.3",
+    "ws": "^8.16.0",
+    "node-fetch": "^2.7.0"
+  }
+}

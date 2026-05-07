@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: precrime-threat-api
+    runtime: node
+    plan: free
+    buildCommand: npm install
+    startCommand: node src/index.js
+    envVars:
+      - key: PORT
+        value: 3001
+      - key: NODE_ENV
+        value: production
+      - key: FRONTEND_URL
+        value: https://2ll4qv34aozvs.kimi.page
+      - key: CACHE_TTL
+        value: 300000
+      - key: LOG_LEVEL
+        value: info

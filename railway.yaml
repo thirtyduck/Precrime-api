@@ -1,0 +1,19 @@
+name: precrime-threat-api
+services:
+  - name: precrime-backend
+    type: web
+    env: node
+    buildCommand: npm install
+    startCommand: node src/index.js
+    envVars:
+      - key: PORT
+        value: "3001"
+      - key: NODE_ENV
+        value: "production"
+      - key: FRONTEND_URL
+        value: "https://2ll4qv34aozvs.kimi.page"
+      - key: LOG_LEVEL
+        value: "info"
+    healthcheck:
+      path: /api/health
+      port: 3001
