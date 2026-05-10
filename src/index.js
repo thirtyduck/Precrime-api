@@ -5,18 +5,25 @@ const morgan = require('morgan');
 const cron = require('node-cron');
 const WebSocket = require('ws');
 const http = require('http');
+const url = require('url');
+const jwt = require('jsonwebtoken');
 require('dotenv').config();
 
-const threatRoutes = require('./routes/threats');
-const dataSourceRoutes = require('./routes/datasources');
+const createThreatRoutes = require('./routes/threats');
+const createDataSourceRoutes = require('./routes/datasources');
+const createAuthRoutes = require('./routes/auth');
+const createUserRoutes = require('./routes/users');
+const { authenticateToken } = require('./middleware/auth');
 const ThreatDataService = require('./services/ThreatDataService');
+const UserService = require('./services/UserService');
 
 const app = express();
 const server = http.createServer(app);
 const wss = new WebSocket.Server({ server });
 
-// Initialize threat data service
+// Initialize services
 const threatService = new ThreatDataService();
+const userService = new UserService();
 
 // Middleware
 app.use(helmet());
@@ -28,9 +35,13 @@ app.use(cors({
 app.use(morgan('combined'));
 app.use(express.json());
 
-// Routes
-app.use('/api/threats', threatRoutes);
-app.use('/api/datasources', dataSourceRoutes);
+// Public routes
+app.use('/api/auth', createAuthRoutes(userService));
+
+// Protected routes
+app.use('/api/threats', authenticateToken, createThreatRoutes(threatService));
+app.use('/api/datasources', authenticateToken, createDataSourceRoutes(threatService));
+app.use('/api/users', authenticateToken, createUserRoutes(userService));
 
 // Health check endpoint
 app.get('/api/health', (req, res) => {
@@ -43,7 +54,7 @@ app.get('/api/health', (req, res) => {
 });
 
 // System status endpoint
-app.get('/api/status', async (req, res) => {
+app.get('/api/status', authenticateToken, async (req, res) => {
   const dataSources = threatService.getDataSources();
   const connectedCount = dataSources.filter(ds => ds.status === 'connected').length;
   
@@ -61,8 +72,24 @@ app.get('/api/status', async (req, res) => {
 
 // WebSocket connection handling
 wss.on('connection', (ws, req) => {
-  console.log('New WebSocket connection:', req.socket.remoteAddress);
-  
+  const params = url.parse(req.url, true).query;
+  const token = params.token;
+
+  if (!token) {
+    ws.close(4001, 'Authentication required');
+    return;
+  }
+
+  try {
+    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    ws.user = decoded;
+  } catch (err) {
+    ws.close(4003, 'Invalid or expired token');
+    return;
+  }
+
+  console.log('Authenticated WebSocket connection:', ws.user.username);
+
   // Send initial data
   ws.send(JSON.stringify({
     type: 'connection',

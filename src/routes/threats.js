@@ -1,8 +1,8 @@
 const express = require('express');
-const router = express.Router();
-const ThreatDataService = require('../services/ThreatDataService');
+const { requireRole } = require('../middleware/auth');
 
-const threatService = new ThreatDataService();
+module.exports = function(threatService) {
+const router = express.Router();
 
 // GET /api/threats - Get all threats
 router.get('/', async (req, res) => {
@@ -119,7 +119,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/threats/refresh - Manually refresh threat data
-router.post('/refresh', async (req, res) => {
+router.post('/refresh', requireRole('admin', 'analyst'), async (req, res) => {
   try {
     console.log('Manual refresh requested');
     const threats = await threatService.fetchAllThreats();
@@ -135,4 +135,5 @@ router.post('/refresh', async (req, res) => {
   }
 });
 
-module.exports = router;
+return router;
+};

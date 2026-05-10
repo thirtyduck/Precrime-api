@@ -1,8 +1,8 @@
 const express = require('express');
-const router = express.Router();
-const ThreatDataService = require('../services/ThreatDataService');
+const { requireRole } = require('../middleware/auth');
 
-const threatService = new ThreatDataService();
+module.exports = function(threatService) {
+const router = express.Router();
 
 // GET /api/datasources - Get all data sources
 router.get('/', (req, res) => {
@@ -49,7 +49,7 @@ router.get('/:id', (req, res) => {
 });
 
 // PUT /api/datasources/:id - Update data source
-router.put('/:id', (req, res) => {
+router.put('/:id', requireRole('admin', 'analyst'), (req, res) => {
   try {
     const { enabled, apiKey, endpoint, refreshInterval } = req.body;
     const updates = {};
@@ -78,7 +78,7 @@ router.put('/:id', (req, res) => {
 });
 
 // POST /api/datasources/:id/test - Test data source connection
-router.post('/:id/test', async (req, res) => {
+router.post('/:id/test', requireRole('admin', 'analyst'), async (req, res) => {
   try {
     const dataSources = threatService.getDataSources();
     const source = dataSources.find(ds => ds.id === req.params.id);
@@ -104,6 +104,27 @@ router.post('/:id/test', async (req, res) => {
         break;
       case 'openphish':
         testResult = await threatService.testOpenPhishConnection();
+        break;
+      case 'usgs':
+        testResult = await threatService.testUSGSConnection();
+        break;
+      case 'gdacs':
+        testResult = await threatService.testGDACSConnection();
+        break;
+      case 'acled':
+        testResult = await threatService.testACLEDConnection(source.apiKey);
+        break;
+      case 'eonet':
+        testResult = await threatService.testEONETConnection();
+        break;
+      case 'firms':
+        testResult = await threatService.testFIRMSConnection(source.apiKey);
+        break;
+      case 'reliefweb':
+        testResult = await threatService.testReliefWebConnection(source.apiKey);
+        break;
+      case 'gdelt':
+        testResult = await threatService.testGDELTConnection();
         break;
       default:
         testResult = { success: false, message: 'Unknown data source' };
@@ -147,4 +168,5 @@ router.get('/status/summary', (req, res) => {
   }
 });
 
-module.exports = router;
+return router;
+};
